@@ -1,0 +1,60 @@
+{
+  "metadata": {
+    "generated_at": "2026-06-04T23:33:35.388254",
+    "pcap_analyzer_version": "1.0.0"
+  },
+  "summary": {
+    "total_packets": 10,
+    "total_bytes": 540,
+    "duration_seconds": 0.001176,
+    "packets_per_second": 8503.4,
+    "average_packet_size": 54.0,
+    "unique_conversations": 1,
+    "start_time": "2026-06-04T23:32:32.260503",
+    "end_time": "2026-06-04T23:32:32.261679"
+  },
+  "protocol_distribution": {
+    "TCP": 10
+  },
+  "issues": {
+    "critical": 0,
+    "warnings": 1,
+    "info": 0,
+    "details": [
+      {
+        "category": "TCP",
+        "severity": "warning",
+        "title": "TCP Retransmissions detected: 192.168.1.100:20 \u2192 192.168.1.1:80",
+        "description": "Detected 9 retransmitted packets. This indicates network congestion or packet loss.",
+        "affected_packets": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "suggested_fix": "Check network congestion, increase TCP timeout, or verify link quality."
+      }
+    ]
+  },
+  "traffic_flow": [
+    {
+      "source": "192.168.1.100",
+      "destination": "192.168.1.1",
+      "packet_count": 10
+    }
+  ],
+  "top_protocols": [
+    {
+      "protocol": "TCP",
+      "packets": 10
+    }
+  ],
+  "top_conversations": [
+    {
+      "source": "192.168.1.100",
+      "destination": "192.168.1.1",
+      "packet_count": 10
+    }
+  ]
+}

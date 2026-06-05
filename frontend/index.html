@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PCAP Traffic Analyzer - Network Packet Analysis</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            min-height: 100vh;
+            color: #333;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* Header */
+        header {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+            animation: slideDown 0.5s ease-out;
+        }
+
+        @keyframes slideDown {
+            from { transform: translateY(-20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 20px;
+        }
+
+        h1 {
+            font-size: 32px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header-tagline {
+            color: #666;
+            font-size: 14px;
+        }
+
+        /* Mode Toggle */
+        .mode-toggle {
+            display: flex;
+            gap: 10px;
+            background: #f5f5f5;
+            padding: 8px;
+            border-radius: 10px;
+        }
+
+        .mode-btn {
+            padding: 10px 20px;
+            border: none;
+            background: transparent;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            color: #666;
+        }
+
+        .mode-btn.active {
+            background: white;
+            color: #667eea;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.2);
+        }
+
+        /* Main Content */
+        .main {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 30px;
+            animation: fadeIn 0.6s ease-out 0.1s both;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @media (max-width: 1024px) {
+            .main {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Upload Section */
+        .upload-section {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+        }
+
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 12px;
+            padding: 40px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: #f9f7ff;
+        }
+
+        .upload-area:hover {
+            background: #f5f0ff;
+            border-color: #764ba2;
+            transform: scale(1.02);
+        }
+
+        .upload-area.dragover {
+            background: #ede7f6;
+            border-color: #764ba2;
+        }
+
+        .upload-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+
+        .upload-text {
+            font-size: 16px;
+            color: #333;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+
+        .upload-hint {
+            font-size: 13px;
+            color: #999;
+            margin-bottom: 20px;
+        }
+
+        .file-limit {
+            font-size: 12px;
+            color: #d32f2f;
+            background: #ffebee;
+            padding: 8px 12px;
+            border-radius: 6px;
+            display: inline-block;
+            margin-bottom: 15px;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        .upload-btn {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 15px;
+            transition: all 0.3s ease;
+        }
+
+        .upload-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .upload-btn:active {
+            transform: translateY(0);
+        }
+
+        .file-info {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f5f5f5;
+            border-radius: 8px;
+            display: none;
+        }
+
+        .file-info.show {
+            display: block;
+        }
+
+        .file-name {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .file-size {
+            font-size: 13px;
+            color: #666;
+        }
+
+        /* Loading Spinner */
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 30px;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        /* Results Section */
+        .results-section {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+            display: none;
+        }
+
+        .results-section.show {
+            display: block;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        /* Results Content */
+        .results-container {
+            display: none;
+        }
+
+        .results-container.show {
+            display: block;
+        }
+
+        /* Beginner Mode */
+        .beginner-results {
+            display: none;
+        }
+
+        .beginner-results.show {
+            display: block;
+        }
+
+        .health-indicator {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 20px;
+            background: #f5f5f5;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border-left: 5px solid;
+        }
+
+        .health-indicator.healthy {
+            background: #e8f5e9;
+            border-left-color: #4caf50;
+        }
+
+        .health-indicator.warning {
+            background: #fff3e0;
+            border-left-color: #ff9800;
+        }
+
+        .health-indicator.critical {
+            background: #ffebee;
+            border-left-color: #d32f2f;
+        }
+
+        .health-badge {
+            font-size: 32px;
+        }
+
+        .health-text h3 {
+            margin-bottom: 5px;
+            font-size: 18px;
+        }
+
+        .health-text p {
+            color: #666;
+            font-size: 14px;
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #f5f7fa, #c3cfe2);
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .stat-value {
+            font-size: 28px;
+            font-weight: bold;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 8px;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* Issues List */
+        .issues-section h3 {
+            margin: 25px 0 15px;
+            font-size: 20px;
+            color: #333;
+        }
+
+        .issue-item {
+            background: #f9f9f9;
+            border-left: 5px solid;
+            padding: 15px;
+            margin-bottom: 12px;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .issue-item:hover {
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            transform: translateX(5px);
+        }
+
+        .issue-item.critical {
+            border-left-color: #d32f2f;
+            background: #ffebee;
+        }
+
+        .issue-item.warning {
+            border-left-color: #ff9800;
+            background: #fff3e0;
+        }
+
+        .issue-item.info {
+            border-left-color: #1976d2;
+            background: #e3f2fd;
+        }
+
+        .issue-title {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .issue-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            background: rgba(0, 0, 0, 0.1);
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .issue-description {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+
+        .issue-fix {
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.7);
+            border-radius: 6px;
+            font-size: 13px;
+            color: #555;
+            border-left: 3px solid #667eea;
+        }
+
+        /* Protocol Distribution */
+        .protocol-list {
+            list-style: none;
+            margin: 15px 0;
+        }
+
+        .protocol-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .protocol-name {
+            font-weight: 500;
+            color: #333;
+        }
+
+        .protocol-bar {
+            flex: 1;
+            margin: 0 15px;
+            height: 20px;
+            background: #f0f0f0;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .protocol-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            border-radius: 10px;
+            transition: width 0.5s ease;
+        }
+
+        .protocol-count {
+            color: #667eea;
+            font-weight: 600;
+            min-width: 60px;
+            text-align: right;
+        }
+
+        /* Expert Mode */
+        .expert-results {
+            display: none;
+        }
+
+        .expert-results.show {
+            display: block;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            border-bottom: 2px solid #f0f0f0;
+            margin-bottom: 20px;
+        }
+
+        .tab-btn {
+            padding: 12px 20px;
+            background: none;
+            border: none;
+            border-bottom: 3px solid transparent;
+            cursor: pointer;
+            font-weight: 600;
+            color: #999;
+            transition: all 0.3s ease;
+        }
+
+        .tab-btn.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.show {
+            display: block;
+        }
+
+        /* Packet Table */
+        .packets-table {
+            overflow-x: auto;
+            margin: 20px 0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        thead {
+            background: #f5f5f5;
+        }
+
+        th {
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            color: #333;
+            border-bottom: 2px solid #ddd;
+        }
+
+        td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        tr:hover {
+            background: #f9f9f9;
+        }
+
+        /* JSON/CSV Viewer */
+        .code-block {
+            background: #f5f5f5;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 15px;
+            overflow-x: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            color: #333;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        /* Export Buttons */
+        .export-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+
+        .export-btn {
+            padding: 10px 20px;
+            border: 2px solid #667eea;
+            background: white;
+            color: #667eea;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            font-size: 14px;
+        }
+
+        .export-btn:hover {
+            background: #667eea;
+            color: white;
+            transform: translateY(-2px);
+        }
+
+        /* Error Message */
+        .error-message {
+            background: #ffebee;
+            color: #d32f2f;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 5px solid #d32f2f;
+            display: none;
+            margin-bottom: 20px;
+        }
+
+        .error-message.show {
+            display: block;
+            animation: shake 0.3s ease;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        .error-title {
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .error-detail {
+            font-size: 14px;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .header-content {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            h1 {
+                font-size: 24px;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            table {
+                font-size: 11px;
+            }
+
+            th, td {
+                padding: 8px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header>
+            <div class="header-content">
+                <div class="logo">
+                    <div class="logo-icon">📊</div>
+                    <div>
+                        <h1>PCAP Analyzer</h1>
+                        <p class="header-tagline">Professional Network Packet Analysis</p>
+                    </div>
+                </div>
+                <div class="mode-toggle">
+                    <button class="mode-btn active" data-mode="beginner">Beginner Mode</button>
+                    <button class="mode-btn" data-mode="expert">Expert Mode</button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <div class="main">
+            <!-- Upload Section -->
+            <div class="upload-section">
+                <h2 style="margin-bottom: 20px; color: #333;">Upload PCAP File</h2>
+                
+                <div class="upload-area" id="uploadArea">
+                    <div class="upload-icon">📁</div>
+                    <div class="upload-text">Drag and drop your PCAP file</div>
+                    <div class="upload-hint">or click to browse</div>
+                    <div class="file-limit">Max 50MB • .pcap or .pcapng</div>
+                    <button class="upload-btn" id="uploadBtn">Select File</button>
+                </div>
+
+                <input type="file" id="fileInput" accept=".pcap,.pcapng" />
+
+                <div class="file-info" id="fileInfo">
+                    <div class="file-name" id="fileName"></div>
+                    <div class="file-size" id="fileSize"></div>
+                </div>
+
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <div class="loading-text">Analyzing your PCAP file...</div>
+                </div>
+            </div>
+
+            <!-- Results Section -->
+            <div class="results-section" id="resultsSection">
+                <div class="error-message" id="errorMessage">
+                    <div class="error-title">Analysis Error</div>
+                    <div class="error-detail" id="errorDetail"></div>
+                </div>
+
+                <!-- Beginner Mode Results -->
+                <div class="beginner-results" id="beginnerResults">
+                    <h2 style="margin-bottom: 20px;">Network Analysis Report</h2>
+                    
+                    <div class="health-indicator" id="healthIndicator">
+                        <div class="health-badge">✓</div>
+                        <div class="health-text">
+                            <h3>Network Status: Healthy</h3>
+                            <p>No critical issues detected</p>
+                        </div>
+                    </div>
+
+                    <div class="stats-grid" id="statsGrid"></div>
+
+                    <h3 style="margin-top: 30px; margin-bottom: 15px;">Protocol Distribution</h3>
+                    <ul class="protocol-list" id="protocolList"></ul>
+
+                    <div class="issues-section" id="issuesSection" style="display: none;">
+                        <h3>⚠️ Issues Detected</h3>
+                        <div id="issuesList"></div>
+                    </div>
+
+                    <h3 style="margin-top: 30px; margin-bottom: 15px;">Top Conversations</h3>
+                    <div class="packets-table">
+                        <table id="conversationsTable">
+                            <thead>
+                                <tr>
+                                    <th>Source IP</th>
+                                    <th>Destination IP</th>
+                                    <th>Packets</th>
+                                </tr>
+                            </thead>
+                            <tbody id="conversationsBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Expert Mode Results -->
+                <div class="expert-results" id="expertResults">
+                    <h2 style="margin-bottom: 20px;">Detailed Analysis</h2>
+                    
+                    <div class="tabs">
+                        <button class="tab-btn active" data-tab="packet-details">Packets</button>
+                        <button class="tab-btn" data-tab="issue-analysis">Issues</button>
+                        <button class="tab-btn" data-tab="json-export">JSON</button>
+                    </div>
+
+                    <div class="tab-content show" id="tab-packet-details">
+                        <div class="packets-table">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>#</th>
+                                        <th>Timestamp</th>
+                                        <th>Source IP</th>
+                                        <th>Dest IP</th>
+                                        <th>Protocol</th>
+                                        <th>Size</th>
+                                        <th>Info</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="packetsBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="tab-content" id="tab-issue-analysis">
+                        <div id="detailedIssues"></div>
+                    </div>
+
+                    <div class="tab-content" id="tab-json-export">
+                        <div class="code-block" id="jsonOutput"></div>
+                    </div>
+                </div>
+
+                <!-- Export Buttons -->
+                <div class="export-buttons" id="exportButtons" style="display: none;">
+                    <button class="export-btn" id="exportJson">📥 Download JSON</button>
+                    <button class="export-btn" id="exportCsvStats">📊 Download CSV Stats</button>
+                    <button class="export-btn" id="exportCsvPackets">📋 Download Packets CSV</button>
+                    <button class="export-btn" id="exportHtml">🌐 Download HTML</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const state = {
+            currentMode: 'beginner',
+            analysisId: null,
+            currentData: null,
+            selectedFile: null
+        };
+
+        // Upload Area Event Listeners
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const uploadBtn = document.getElementById('uploadBtn');
+
+        uploadBtn.addEventListener('click', () => fileInput.click());
+
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFileSelect(files[0]);
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFileSelect(e.target.files[0]);
+            }
+        });
+
+        // Mode Toggle
+        document.querySelectorAll('.mode-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                state.currentMode = btn.dataset.mode;
+                updateResultsDisplay();
+            });
+        });
+
+        // Tab Navigation (Expert Mode)
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const tabId = btn.dataset.tab;
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('show'));
+                btn.classList.add('active');
+                document.getElementById(`tab-${tabId}`).classList.add('show');
+            });
+        });
+
+        function handleFileSelect(file) {
+            state.selectedFile = file;
+            document.getElementById('fileName').textContent = `📄 ${file.name}`;
+            document.getElementById('fileSize').textContent = `Size: ${(file.size / 1024 / 1024).toFixed(2)} MB`;
+            document.getElementById('fileInfo').classList.add('show');
+            
+            analyzeFile(file);
+        }
+
+        async function analyzeFile(file) {
+            document.getElementById('loading').classList.add('show');
+            document.getElementById('resultsSection').classList.remove('show');
+            document.getElementById('errorMessage').classList.remove('show');
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                const response = await fetch('/api/analyze', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.detail || 'Analysis failed');
+                }
+
+                const data = await response.json();
+                state.currentData = data;
+                state.analysisId = data.analysis_id;
+                
+                displayResults(data);
+                document.getElementById('resultsSection').classList.add('show');
+            } catch (error) {
+                showError(error.message);
+            } finally {
+                document.getElementById('loading').classList.remove('show');
+            }
+        }
+
+        function displayResults(data) {
+            if (state.currentMode === 'beginner') {
+                displayBeginnerResults(data);
+            } else {
+                displayExpertResults(data);
+            }
+        }
+
+        function displayBeginnerResults(data) {
+            const { statistics, issues, traffic_flow, top_protocols } = data;
+
+            // Health Indicator
+            const criticalCount = issues.critical;
+            const warningCount = issues.warnings;
+            const healthIndicator = document.getElementById('healthIndicator');
+            
+            if (criticalCount > 0) {
+                healthIndicator.className = 'health-indicator critical';
+                healthIndicator.innerHTML = `
+                    <div class="health-badge">⚠️</div>
+                    <div class="health-text">
+                        <h3>Network Status: Critical Issues</h3>
+                        <p>${criticalCount} critical issue(s) detected</p>
+                    </div>
+                `;
+            } else if (warningCount > 0) {
+                healthIndicator.className = 'health-indicator warning';
+                healthIndicator.innerHTML = `
+                    <div class="health-badge">⚡</div>
+                    <div class="health-text">
+                        <h3>Network Status: Warnings</h3>
+                        <p>${warningCount} warning(s) detected</p>
+                    </div>
+                `;
+            } else {
+                healthIndicator.className = 'health-indicator healthy';
+                healthIndicator.innerHTML = `
+                    <div class="health-badge">✓</div>
+                    <div class="health-text">
+                        <h3>Network Status: Healthy</h3>
+                        <p>No issues detected</p>
+                    </div>
+                `;
+            }
+
+            // Stats Grid
+            const statsGrid = document.getElementById('statsGrid');
+            statsGrid.innerHTML = `
+                <div class="stat-card">
+                    <div class="stat-value">${statistics.total_packets}</div>
+                    <div class="stat-label">Total Packets</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">${(statistics.total_bytes / 1024 / 1024).toFixed(2)} MB</div>
+                    <div class="stat-label">Data Volume</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">${statistics.duration_seconds.toFixed(2)}s</div>
+                    <div class="stat-label">Duration</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">${statistics.unique_conversations}</div>
+                    <div class="stat-label">Conversations</div>
+                </div>
+            `;
+
+            // Protocol Distribution
+            const protocolList = document.getElementById('protocolList');
+            const maxPackets = Math.max(...Object.values(statistics.protocol_distribution));
+            protocolList.innerHTML = Object.entries(statistics.protocol_distribution)
+                .sort((a, b) => b[1] - a[1])
+                .map(([protocol, count]) => {
+                    const percentage = (count / maxPackets) * 100;
+                    return `
+                        <li class="protocol-item">
+                            <span class="protocol-name">${protocol}</span>
+                            <div class="protocol-bar">
+                                <div class="protocol-fill" style="width: ${percentage}%"></div>
+                            </div>
+                            <span class="protocol-count">${count}</span>
+                        </li>
+                    `;
+                }).join('');
+
+            // Issues
+            if (issues.details && issues.details.length > 0) {
+                document.getElementById('issuesSection').style.display = 'block';
+                const issuesList = document.getElementById('issuesList');
+                issuesList.innerHTML = issues.details.map(issue => `
+                    <div class="issue-item ${issue.severity}">
+                        <div class="issue-title">
+                            ${issue.title}
+                            <span class="issue-badge">${issue.severity}</span>
+                        </div>
+                        <div class="issue-description">${issue.description}</div>
+                        <div class="issue-fix">💡 ${issue.suggested_fix}</div>
+                    </div>
+                `).join('');
+            } else {
+                document.getElementById('issuesSection').style.display = 'none';
+            }
+
+            // Conversations
+            const conversationsBody = document.getElementById('conversationsBody');
+            conversationsBody.innerHTML = traffic_flow.slice(0, 10).map(conv => `
+                <tr>
+                    <td>${conv.source}</td>
+                    <td>${conv.destination}</td>
+                    <td>${conv.packet_count}</td>
+                </tr>
+            `).join('');
+
+            document.getElementById('beginnerResults').classList.add('show');
+            document.getElementById('expertResults').classList.remove('show');
+            document.getElementById('exportButtons').style.display = 'flex';
+        }
+
+        function displayExpertResults(data) {
+            const { statistics, issues, packets_sample } = data;
+
+            // Packets Table
+            const packetsBody = document.getElementById('packetsBody');
+            packetsBody.innerHTML = (packets_sample || []).map(packet => {
+                const flags = packet.flags && Object.entries(packet.flags)
+                    .filter(([_, v]) => v)
+                    .map(([k]) => k)
+                    .join(',') || '-';
+                
+                return `
+                    <tr>
+                        <td>${packet.packet_num}</td>
+                        <td>${packet.timestamp ? packet.timestamp.toFixed(4) : '-'}</td>
+                        <td>${packet.src_ip || '-'}</td>
+                        <td>${packet.dst_ip || '-'}</td>
+                        <td>${packet.protocol || '-'}</td>
+                        <td>${packet.payload_size || 0}</td>
+                        <td>${flags}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            // Detailed Issues
+            const detailedIssues = document.getElementById('detailedIssues');
+            if (issues.details && issues.details.length > 0) {
+                detailedIssues.innerHTML = issues.details.map(issue => `
+                    <div class="issue-item ${issue.severity}">
+                        <div class="issue-title">
+                            ${issue.title}
+                            <span class="issue-badge">${issue.severity}</span>
+                        </div>
+                        <div class="issue-description">${issue.description}</div>
+                        <div style="font-size: 13px; color: #666; margin: 10px 0;">
+                            <strong>Affected Packets:</strong> ${issue.affected_packets.slice(0, 5).join(', ')}
+                        </div>
+                        <div class="issue-fix">💡 ${issue.suggested_fix}</div>
+                    </div>
+                `).join('');
+            } else {
+                detailedIssues.innerHTML = '<p style="color: #666;">✓ No issues detected</p>';
+            }
+
+            // JSON Export
+            const jsonOutput = document.getElementById('jsonOutput');
+            jsonOutput.textContent = JSON.stringify({
+                statistics,
+                issues: issues.details,
+                packets_sample: packets_sample ? packets_sample.slice(0, 20) : []
+            }, null, 2);
+
+            document.getElementById('expertResults').classList.add('show');
+            document.getElementById('beginnerResults').classList.remove('show');
+            document.getElementById('exportButtons').style.display = 'flex';
+        }
+
+        function updateResultsDisplay() {
+            if (!state.currentData) return;
+            displayResults(state.currentData);
+        }
+
+        function showError(message) {
+            const errorMsg = document.getElementById('errorMessage');
+            const errorDetail = document.getElementById('errorDetail');
+            errorDetail.textContent = message;
+            errorMsg.classList.add('show');
+        }
+
+        // Export Functions
+        document.getElementById('exportJson').addEventListener('click', () => {
+            if (!state.analysisId) return;
+            fetch(`/api/export/${state.analysisId}/json`)
+                .then(r => r.json())
+                .then(data => {
+                    const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
+                    downloadFile(blob, 'pcap-analysis.json');
+                });
+        });
+
+        document.getElementById('exportCsvStats').addEventListener('click', () => {
+            if (!state.analysisId) return;
+            fetch(`/api/export/${state.analysisId}/csv-stats`)
+                .then(r => r.text())
+                .then(text => {
+                    const blob = new Blob([text], {type: 'text/csv'});
+                    downloadFile(blob, 'pcap-statistics.csv');
+                });
+        });
+
+        document.getElementById('exportCsvPackets').addEventListener('click', () => {
+            if (!state.analysisId) return;
+            fetch(`/api/export/${state.analysisId}/csv-packets`)
+                .then(r => r.text())
+                .then(text => {
+                    const blob = new Blob([text], {type: 'text/csv'});
+                    downloadFile(blob, 'pcap-packets.csv');
+                });
+        });
+
+        document.getElementById('exportHtml').addEventListener('click', () => {
+            if (!state.analysisId) return;
+            fetch(`/api/export/${state.analysisId}/html`)
+                .then(r => r.text())
+                .then(html => {
+                    const blob = new Blob([html], {type: 'text/html'});
+                    downloadFile(blob, 'pcap-report.html');
+                });
+        });
+
+        function downloadFile(blob, filename) {
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+            document.body.removeChild(a);
+        }
+    </script>
+</body>
+</html>

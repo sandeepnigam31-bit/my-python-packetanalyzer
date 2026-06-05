@@ -1,0 +1,14 @@
+PCAP Analysis Summary
+Generated,2026-06-04T23:33:35.388254
+Total Packets,10
+Total Bytes,540
+Duration (seconds),0.0
+Average Packet Size,54.0
+
+Protocol Distribution
+Protocol,Count,Percentage
+TCP,10,100.0%
+
+Detected Issues
+Severity,Category,Title,Description,Affected Packets
+WARNING,TCP,TCP Retransmissions detected: 192.168.1.100:20 → 192.168.1.1:80,Detected 9 retransmitted packets. This indicates network congestion or packet loss.,"1, 2, 3"

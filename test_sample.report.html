@@ -1,0 +1,69 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .summary { background: #f5f5f5; padding: 15px; border-radius: 5px; margin-bottom: 20px; }
+        .stat { display: inline-block; margin-right: 30px; }
+        .stat-value { font-size: 24px; font-weight: bold; color: #333; }
+        .stat-label { color: #666; font-size: 12px; }
+        .issues { margin-top: 20px; }
+        .issue { background: #fff; border-left: 4px solid #ddd; padding: 15px; margin-bottom: 10px; }
+        .issue.critical { border-left-color: #d32f2f; }
+        .issue.warning { border-left-color: #f57c00; }
+        .issue.info { border-left-color: #1976d2; }
+        .issue-title { font-weight: bold; margin-bottom: 5px; }
+        .traffic-flow { margin-top: 20px; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 10px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background: #f5f5f5; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <h1>PCAP Analysis Report</h1>
+    <p>Generated: 2026-06-04T23:33:35.388254</p>
+    
+    <div class="summary">
+        <div class="stat">
+            <div class="stat-value">10</div>
+            <div class="stat-label">Total Packets</div>
+        </div>
+        <div class="stat">
+            <div class="stat-value">0.0 MB</div>
+            <div class="stat-label">Data Volume</div>
+        </div>
+        <div class="stat">
+            <div class="stat-value">0.0s</div>
+            <div class="stat-label">Duration</div>
+        </div>
+        <div class="stat">
+            <div class="stat-value">1</div>
+            <div class="stat-label">Conversations</div>
+        </div>
+    </div>
+    
+    <h2>Protocol Distribution</h2>
+    <table>
+        <tr><th>Protocol</th><th>Packets</th><th>Percentage</th></tr>
+<tr><td>TCP</td><td>10</td><td>100.0%</td></tr>
+    </table>
+    
+    <div class="issues">
+        <h2>Issues Detected</h2>
+<p><strong>Critical:</strong> 0 | <strong>Warnings:</strong> 1</p>
+        <div class="issue warning">
+            <div class="issue-title">TCP Retransmissions detected: 192.168.1.100:20 → 192.168.1.1:80</div>
+            <p>Detected 9 retransmitted packets. This indicates network congestion or packet loss.</p>
+            <p><strong>Fix:</strong> Check network congestion, increase TCP timeout, or verify link quality.</p>
+        </div>
+
+    </div>
+    
+    <h2>Top Conversations</h2>
+    <table>
+        <tr><th>Source</th><th>Destination</th><th>Packets</th></tr>
+<tr><td>192.168.1.100</td><td>192.168.1.1</td><td>10</td></tr>
+    </table>
+</body>
+</html>
